@@ -10,6 +10,7 @@ const SEED_FILE = path.join(ROOT, "data", "db.seed.json");
 const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? path.join(os.tmpdir(), "damsyfits") : path.join(ROOT, "data"));
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const PORT = Number(process.env.PORT || 8090);
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const ADMIN_RESET_TOKEN = process.env.ADMIN_RESET_TOKEN || "";
 const sessions = new Map();
@@ -157,6 +158,35 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(Buffer.from(actual.toString("hex")), Buffer.from(expected));
 }
 
+function safeTextEqual(left, right) {
+  const leftBuffer = Buffer.from(String(left || ""), "utf8");
+  const rightBuffer = Buffer.from(String(right || ""), "utf8");
+  if (leftBuffer.length !== rightBuffer.length) return false;
+  return crypto.timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function verifyAdminCredentials(body, db) {
+  const username = String(body.username || "").trim();
+  const password = String(body.password || "");
+  const expectedUsername = ADMIN_USERNAME || db.admin.username;
+
+  if (ADMIN_PASSWORD) {
+    return {
+      ok: safeTextEqual(username, expectedUsername) && safeTextEqual(password, ADMIN_PASSWORD),
+      username: expectedUsername,
+      role: db.admin.role || "owner",
+      configured: true
+    };
+  }
+
+  return {
+    ok: safeTextEqual(username, db.admin.username) && verifyPassword(password, db.admin.passwordHash),
+    username: db.admin.username,
+    role: db.admin.role || "owner",
+    configured: !process.env.VERCEL
+  };
+}
+
 async function ensureDb() {
   await fs.mkdir(DATA_DIR, { recursive: true });
   try {
@@ -165,7 +195,7 @@ async function ensureDb() {
     if (!db.admin) {
       const initialPassword = ADMIN_PASSWORD || crypto.randomBytes(14).toString("base64url");
       db.admin = {
-        username: "admin",
+        username: ADMIN_USERNAME,
         email: db.contact?.email || contact.email,
         role: "owner",
         passwordHash: hashPassword(initialPassword),
@@ -175,9 +205,13 @@ async function ensureDb() {
       if (!ADMIN_PASSWORD) {
         await fs.writeFile(
           path.join(DATA_DIR, "admin-setup.txt"),
-          `DAMSY FITS admin setup\nUsername: admin\nInitial password: ${initialPassword}\nSet ADMIN_PASSWORD before production launch.\n`
+          `DAMSY FITS admin setup\nUsername: ${ADMIN_USERNAME}\nInitial password: ${initialPassword}\nSet ADMIN_PASSWORD before production launch.\n`
         );
       }
+    }
+    if (process.env.ADMIN_USERNAME && db.admin.username !== ADMIN_USERNAME) {
+      db.admin.username = ADMIN_USERNAME;
+      await fs.writeFile(DB_FILE, JSON.stringify(db, null, 2));
     }
     if (process.env.ADMIN_PASSWORD) {
       if (!verifyPassword(process.env.ADMIN_PASSWORD, db.admin.passwordHash)) {
@@ -192,7 +226,7 @@ async function ensureDb() {
     const db = {
       contact: seed.contact || contact,
       admin: {
-        username: "admin",
+        username: ADMIN_USERNAME,
         email: seed.contact?.email || contact.email,
         role: "owner",
         passwordHash: hashPassword(initialPassword),
@@ -206,7 +240,7 @@ async function ensureDb() {
     if (!ADMIN_PASSWORD) {
       await fs.writeFile(
         path.join(DATA_DIR, "admin-setup.txt"),
-        `DAMSY FITS admin setup\nUsername: admin\nInitial password: ${initialPassword}\nSet ADMIN_PASSWORD before production launch.\n`
+        `DAMSY FITS admin setup\nUsername: ${ADMIN_USERNAME}\nInitial password: ${initialPassword}\nSet ADMIN_PASSWORD before production launch.\n`
       );
     }
   }
@@ -400,12 +434,16 @@ async function handleApi(req, res, pathname) {
     if (attempt.until > Date.now()) {
       return jsonResponse(res, 429, { error: "Too many login attempts. Please wait a few minutes." });
     }
-    if (body.username === db.admin.username && verifyPassword(body.password, db.admin.passwordHash)) {
+    const auth = verifyAdminCredentials(body, db);
+    if (!auth.configured) {
+      return jsonResponse(res, 503, { error: "Admin password is not configured. Set ADMIN_PASSWORD in Vercel and redeploy." });
+    }
+    if (auth.ok) {
       const token = crypto.randomBytes(32).toString("hex");
-      sessions.set(token, { role: db.admin.role, username: db.admin.username, createdAt: Date.now() });
+      sessions.set(token, { role: auth.role, username: auth.username, createdAt: Date.now() });
       loginAttempts.delete(key);
       res.setHeader("Set-Cookie", `damsy_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`);
-      return jsonResponse(res, 200, { user: { username: db.admin.username, role: db.admin.role } });
+      return jsonResponse(res, 200, { user: { username: auth.username, role: auth.role } });
     }
     attempt.count += 1;
     attempt.until = attempt.count >= 5 ? Date.now() + 1000 * 60 * 10 : 0;
@@ -434,6 +472,9 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "POST" && pathname === "/api/admin/reset-password") {
     const body = await readBody(req);
+    if (ADMIN_PASSWORD) {
+      return jsonResponse(res, 400, { error: "Password reset is disabled while ADMIN_PASSWORD controls the deployed admin login." });
+    }
     if (!ADMIN_RESET_TOKEN || body.token !== ADMIN_RESET_TOKEN) {
       return jsonResponse(res, 403, { error: "Reset token is not valid or not configured." });
     }

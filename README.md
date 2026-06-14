@@ -13,16 +13,17 @@ Open `http://localhost:8090`.
 ## Admin login
 
 - URL: `http://localhost:8090/#admin`
-- Username: `admin`
+- Username: set with `ADMIN_USERNAME`, or `admin` if not configured
 
-Set a private admin password before production:
+Set private admin credentials before production:
 
 ```powershell
+$env:ADMIN_USERNAME="admin"
 $env:ADMIN_PASSWORD="use-a-strong-private-password"
 node server.js
 ```
 
-When `ADMIN_PASSWORD` is set, the saved admin password is updated automatically. If the data file is ever recreated without this setting, a one-time setup password is written locally inside the `data` folder.
+When `ADMIN_USERNAME` or `ADMIN_PASSWORD` is set, the saved admin login is updated automatically. If the data file is ever recreated without `ADMIN_PASSWORD`, a one-time setup password is written locally inside the `data` folder.
 
 To enable password reset, set `ADMIN_RESET_TOKEN` and use the reset form on the admin page.
 
