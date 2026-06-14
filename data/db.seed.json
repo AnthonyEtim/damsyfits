@@ -1,0 +1,91 @@
+{
+  "contact": {
+    "brand": "DAMSY FITS",
+    "tagline": "Fashion Store",
+    "slogan": "Style That Speaks. Confidence That Stays.",
+    "phone": "07036753758",
+    "whatsapp": "2347036753758",
+    "email": "esthereseola22@gmail.com",
+    "address": "By OUI, Ipetumodu, Osun State",
+    "hours": {
+      "weekdays": "Monday - Saturday: 9:00 AM - 6:00 PM",
+      "sunday": "Sunday: By appointment"
+    }
+  },
+  "products": [
+    {
+      "id": "df-native-two-piece",
+      "slug": "premium-native-two-piece",
+      "name": "Premium Native Two-Piece",
+      "category": "Native wear",
+      "audience": "Unisex",
+      "price": 45000,
+      "requestPrice": false,
+      "sizes": ["S", "M", "L", "XL"],
+      "colors": ["Black", "Gold", "Cream"],
+      "fabric": "Polished cotton blend",
+      "description": "A refined matching set for ceremonies, work events, and stylish everyday dressing.",
+      "care": "Hand wash or gentle machine wash. Iron inside out.",
+      "stock": "Available",
+      "featured": true,
+      "latest": true,
+      "images": ["/assets/product-native-photo.png"]
+    },
+    {
+      "id": "df-corporate-shirt",
+      "slug": "tailored-corporate-shirt",
+      "name": "Tailored Corporate Shirt",
+      "category": "Corporate wear",
+      "audience": "Men",
+      "price": 18000,
+      "requestPrice": false,
+      "sizes": ["M", "L", "XL", "XXL"],
+      "colors": ["White", "Cream", "Charcoal"],
+      "fabric": "Breathable cotton",
+      "description": "Clean lines, crisp finishing, and a confident fit for office and formal occasions.",
+      "care": "Cold wash. Hang dry. Warm iron.",
+      "stock": "Limited Stock",
+      "featured": true,
+      "latest": false,
+      "images": ["/assets/product-shirt-photo.png"]
+    },
+    {
+      "id": "df-elegant-dress",
+      "slug": "elegant-midi-dress",
+      "name": "Elegant Midi Dress",
+      "category": "Dresses",
+      "audience": "Women",
+      "price": 32000,
+      "requestPrice": false,
+      "sizes": ["S", "M", "L"],
+      "colors": ["Black", "Wine", "Cream"],
+      "fabric": "Soft crepe",
+      "description": "A poised, comfortable dress with a premium finish for church, dinner, and special outings.",
+      "care": "Dry clean recommended.",
+      "stock": "Available",
+      "featured": true,
+      "latest": true,
+      "images": ["/assets/product-dress-photo.png"]
+    },
+    {
+      "id": "df-custom-fit",
+      "slug": "custom-style-request",
+      "name": "Custom Style Request",
+      "category": "Custom order",
+      "audience": "Unisex",
+      "price": null,
+      "requestPrice": true,
+      "sizes": ["Made to measure"],
+      "colors": ["Customer choice"],
+      "fabric": "Based on request",
+      "description": "Send a style inspiration, preferred fabric, size, and delivery location for a custom quote.",
+      "care": "Care instructions depend on selected fabric.",
+      "stock": "Available",
+      "featured": false,
+      "latest": true,
+      "images": ["/assets/product-custom-photo.png"]
+    }
+  ],
+  "enquiries": [],
+  "resetRequests": []
+}

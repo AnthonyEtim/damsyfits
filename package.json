@@ -1,0 +1,14 @@
+{
+  "name": "damsyfits",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DAMSY FITS fashion storefront and enquiry website.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
